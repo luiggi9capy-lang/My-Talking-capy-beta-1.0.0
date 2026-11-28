@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>My Talking Capy</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{margin:0;font-family:sans-serif;height:100vh;background:linear-gradient(180deg,#b3e5fc,#e1f5fe);display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;touch-action:none;transition:background .3s}
+body.kitchen{background:linear-gradient(180deg,#ffe0b2,#fff3e0)}
+body.bedroom{background:linear-gradient(180deg,#d1c4e9,#ede7f6)}
+body.bedroom.dark{background:linear-gradient(180deg,#1a1033,#2c1e4a)}
+body.lab{background:linear-gradient(180deg,#c8e6c9,#e8f5e9)}
+body.arcade{background:linear-gradient(180deg,#b2dfdb,#e0f2f1)}
+body.closet{background:linear-gradient(180deg,#f8bbd0,#fce4ec)}
+.hud{width:92%;max-width:370px;margin-top:14px;padding:10px 14px;background:#fff;border-radius:18px;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.1);z-index:10}
+.top-row{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.room-nav{display:flex;align-items:center;gap:8px;font-weight:bold}
+.nav-btn{border:none;background:#eee;border-radius:8px;padding:3px 8px;font-weight:bold;cursor:pointer}
+.coins{background:#fff8e1;padding:3px 10px;border-radius:12px;border:1px solid #ffd54f;font-weight:bold}
+.bar{width:100%;height:12px;background:#e0e0e0;border-radius:8px;overflow:hidden;margin:6px 0}
+.fill{height:100%;width:20%;background:#29b6f6;transition:width .15s,background .3s}
+.stage{position:relative;width:100%;flex:1;display:flex;align-items:center;justify-content:center}
+.capy{position:relative;width:210px;height:210px;background:#8d6e63;border-radius:95px;display:flex;align-items:center;justify-content:center;font-size:95px;box-shadow:inset 0 -12px 0 #6d4c41;transition:transform .15s,filter .3s,box-shadow .3s}
+.capy.eat{transform:scale(1.12)}
+.capy.pet{transform:scale(1.08) rotate(-3deg)}
+.capy.sick{background:#7cb342}
+.capy.gold{box-shadow:0 0 28px #ffd54f,inset 0 -12px 0 #6d4c41}
+body.dark .capy{filter:brightness(.7)}
+.acc{position:absolute;pointer-events:none;z-index:8}
+.acc-hat{top:-28px;font-size:58px}
+.acc-glasses{top:56px;font-size:50px}
+.acc-shirt{bottom:10px;font-size:66px}
+.badge{position:absolute;top:-10px;font-size:36px;animation:floatZ 1.5s infinite alternate;z-index:9}
+.sleep-badge{right:-10px}
+.sick-badge{left:-10px}
+@keyframes floatZ{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.dirt{position:absolute;inset:0;border-radius:95px;background:radial-gradient(circle at 30% 70%,#4e342e 18px,transparent 19px),radial-gradient(circle at 70% 65%,#3e2723 22px,transparent 23px),radial-gradient(circle at 50% 25%,#4e342e 15px,transparent 16px);pointer-events:none;z-index:7}
+.poop{position:absolute;font-size:42px;cursor:pointer;z-index:15}
+.coin-pop{position:absolute;font-size:20px;font-weight:bold;color:#f57f17;pointer-events:none;z-index:25;animation:floatUp .8s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-45px);opacity:0}}
+.tool-cursor{position:absolute;font-size:54px;pointer-events:none;transform:translate(-50%,-50%);display:none;z-index:20}
+.foam{position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #b3e5fc;pointer-events:none;z-index:11}
+.drop{position:absolute;width:4px;height:14px;background:#0288d1;border-radius:2px;pointer-events:none;animation:fall .4s linear forwards;z-index:12}
+@keyframes fall{to{transform:translateY(110px);opacity:0}}
+.toolbar{display:flex;gap:14px;background:#fff;padding:10px 20px;border-radius:26px;margin-bottom:20px;box-shadow:0 5px 15px rgba(0,0,0,.12);z-index:10}
+.btn{width:78px;height:74px;border-radius:18px;border:3px solid transparent;background:#f5f5f5;font-size:28px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.btn span{font-size:10px;font-weight:bold;color:#333;margin-top:2px}
+.btn.active{background:#e1f5fe;border-color:#0288d1;transform:translateY(-5px)}
+.kitchen .btn.active{background:#fff3e0;border-color:#fb8c00}
+.bedroom .btn.active{background:#ede7f6;border-color:#7e57c2}
+.lab .btn.active{background:#e8f5e9;border-color:#43a047}
+.arcade .btn.active{background:#e0f2f1;border-color:#00897b}
+.closet .btn.active{background:#fce4ec;border-color:#d81b60}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.card{background:#fff;width:100%;max-width:340px;border-radius:24px;padding:20px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,.3)}
+.name-input{width:100%;padding:12px;margin:12px 0;border:2px solid #29b6f6;border-radius:14px;font-size:18px;text-align:center;outline:none;user-select:text;-webkit-user-select:text}
+.g-btn{width:100%;padding:12px;margin:8px 0;border:none;border-radius:14px;background:#e0f2f1;font-size:16px;font-weight:bold;cursor:pointer}
+.ttt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px auto;width:240px}
+.ttt-cell{height:74px;background:#f5f5f5;border-radius:14px;font-size:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:bold}
+.c-blue{background:#bbdefb;border:3px solid #1e88e5}
+.c-red{background:#ffcdd2;border:3px solid #e53935}
+canvas{background:#81d4fa;border-radius:16px;display:block;margin:8px auto;touch-action:none}
+</style>
+</head>
+<body>
+<div class="modal" id="nameModal">
+  <div class="card">
+    <div style="font-size:64px">🦫</div>
+    <h3>Ponle nombre a tu Capy</h3>
+    <input type="text" id="nameInput" class="name-input" placeholder="Ej. Capy, Tito, Copito..." maxlength="15" />
+    <button class="g-btn" style="background:#29b6f6;color:#fff" onclick="confirmName()">¡Empezar!</button>
+  </div>
+</div>
+<div class="hud">
+  <div class="top-row">
+    <div class="room-nav">
+      <button class="nav-btn" onclick="stepRoom(-1)">◀</button>
+      <span id="roomTitle">🛁 Baño</span>
+      <button class="nav-btn" onclick="stepRoom(1)">▶</button>
+    </div>
+    <span class="coins">🪙 <b id="coinTxt">0</b></span>
+  </div>
+  <div style="font-size:13px;margin-top:4px"><span id="statLabel">✨ Limpieza</span>: <b id="statTxt">20%</b></div>
+  <div class="bar"><div class="fill" id="bar"></div></div>
+  <small id="msg">🤒 Capy está enfermo y cansado... ¡cuídalo!</small>
+</div>
+<div class="stage" id="stage">
+  <div class="tool-cursor" id="cursor">🧼</div>
+  <div class="capy sick" id="capy">
+    🦫
+    <div class="acc acc-hat hidden" id="wearHat">🎩</div>
+    <div class="acc acc-glasses hidden" id="wearGlasses">🕶️</div>
+    <div class="acc acc-shirt hidden" id="wearShirt">👕</div>
+    <div class="dirt" id="dirt"></div>
+    <div class="badge sick-badge" id="sickIcon">🤒</div>
+    <div class="badge sleep-badge" id="sleepIcon">😴</div>
+  </div>
+</div>
+<div class="toolbar" id="bathBar">
+  <button class="btn active" id="bSoap" onclick="setBathTool('soap')">🧼<span>Jabón</span></button>
+  <button class="btn" id="bShower" onclick="setBathTool('shower')">🚿<span>Ducha</span></button>
+</div>
+<div class="toolbar hidden" id="kitchenBar">
+  <button class="btn active" id="fMandarin" onclick="setFood('🍊',15,0,180000,this)">🍊<span>Gratis</span></button>
+  <button class="btn" id="fWatermelon" onclick="setFood('🍉',30,2,60000,this)">🍉<span>2 🪙</span></button>
+  <button class="btn" id="fCake" onclick="setFood('🍰',50,5,120000,this)">🍰<span>5 🪙</span></button>
+</div>
+<div class="toolbar hidden" id="bedroomBar">
+  <button class="btn active" id="bLamp" onclick="toggleLight()">💡<span id="lampTxt">Apagar</span></button>
+</div>
+<div class="toolbar hidden" id="labBar">
+  <button class="btn active" id="pHealth" onclick="setPotion('health','❤️',0,this)">❤️<span>Salud Gratis</span></button>
+  <button class="btn" id="pEnergy" onclick="setPotion('energy','⚡',30,this)">⚡<span>30 🪙</span></button>
+  <button class="btn" id="pDollar" onclick="setPotion('dollar','💵',4,this)">💵<span>4 🪙</span></button>
+</div>
+<div class="toolbar hidden" id="arcadeBar">
+  <button class="btn active" onclick="openGameMenu()">🎮<span>Jugar</span></button>
+</div>
+<div class="toolbar hidden" id="closetBar">
+  <button class="btn" id="cHat" onclick="buyOrWear('hat')">🎩<span id="txtHat">3 🪙</span></button>
+  <button class="btn" id="cGlasses" onclick="buyOrWear('glasses')">🕶️<span id="txtGlasses">3 🪙</span></button>
+  <button class="btn" id="cShirt" onclick="buyOrWear('shirt')">👕<span id="txtShirt">3 🪙</span></button>
+</div>
+<div class="modal hidden" id="gameModal">
+  <div class="card" id="gameCard"></div>
+</div>
+<script>
+const rooms=['bath','kitchen','bedroom','lab','arcade','closet'];
+let capyName='Capy',room='bath',bathTool='soap',dragging=false,foams=[],poops=0;
+let food={icon:'🍊',val:15,cost:0,poopMs:180000},potion={type:'health',icon:'❤️',cost:0},usedThisDrag=false;
+let startX=0,startY=0,foodPoopTimer=null,normalPoopInterval=null,sleepTimer=null,sleepCycleTimer=null,goldTimer=null,gameLoop=null;
+let clean=20,hunger=40,energy=30,health=25,coins=0,lightsOff=false,petProgress=0,lastPetTime=0,goldBoost=false;
+const clothes={hat:{owned:false,worn:false,el:'wearHat',btn:'cHat',txt:'txtHat',name:'Sombrero'},glasses:{owned:false,worn:false,el:'wearGlasses',btn:'cGlasses',txt:'txtGlasses',name:'Lentes'},shirt:{owned:false,worn:false,el:'wearShirt',btn:'cShirt',txt:'txtShirt',name:'Polo'}};
+const stage=document.getElementById('stage'),capy=document.getElementById('capy'),cursor=document.getElementById('cursor'),dirt=document.getElementById('dirt'),sleepIcon=document.getElementById('sleepIcon'),sickIcon=document.getElementById('sickIcon');
+function confirmName(){
+  const val=document.getElementById('nameInput').value.trim();
+  capyName=val||'Capy';
+  document.getElementById('nameModal').classList.add('hidden');
+  document.getElementById('msg').textContent=`🤒 ${capyName} está enfermo y cansado... ¡cuídalo!`;
+  startNormalPoop();scheduleNextSleep(900000);
+  setInterval(()=>{foams.forEach(f=>f.el.remove());foams=[];clean=20;updateUI();},1800000);
+  setInterval(()=>{hunger=Math.max(0,hunger-2);if(room==='kitchen')updateUI();},60000);
+  setInterval(()=>{health=25;updateUI();document.getElementById('msg').textContent=`🤒 ¡Pasó 1 hora! ${capyName} se enfermó de nuevo`;},3600000);
+  updateUI();
+}
+function stepRoom(dir){switchRoom(rooms[(rooms.indexOf(room)+dir+rooms.length)%rooms.length]);}
+function switchRoom(r){
+  if(room==='bedroom'&&r!=='bedroom'&&lightsOff)toggleLight();
+  closeGame();room=r;
+  document.body.className=r+(lightsOff?' dark':'');
+  ['bath','kitchen','bedroom','lab','arcade','closet'].forEach(k=>document.getElementById(k+'Bar').classList.toggle('hidden',r!==k));
+  const titles={bath:'🛁 Baño',kitchen:'🍽️ Cocina',bedroom:'🛏️ Dormitorio',lab:'🧪 Pociones',arcade:'🎮 Sala Juegos',closet:'👕 Ropa'};
+  const labels={bath:'✨ Limpieza',kitchen:'🍊 Saciedad',bedroom:'⚡ Energía',lab:'❤️ Salud',arcade:'⚡ Energía',closet:'👗 Estilo'};
+  const colors={bath:'#29b6f6',kitchen:'#fb8c00',bedroom:'#7e57c2',lab:'#43a047',arcade:'#00897b',closet:'#d81b60'};
+  document.getElementById('roomTitle').textContent=titles[r];
+  document.getElementById('statLabel').textContent=labels[r];
+  document.getElementById('bar').style.background=colors[r];
+  document.querySelectorAll('.poop,.foam').forEach(el=>el.style.display=r==='bath'?'block':'none');
+  cursor.textContent=r==='bath'?(bathTool==='soap'?'🧼':'🚿'):r==='kitchen'?food.icon:r==='lab'?potion.icon:'🤚';
+  updateUI();
+}
+function buyOrWear(key){
+  const item=clothes[key];
+  if(!item.owned){
+    if(coins<3){document.getElementById('msg').textContent=`🪙 Necesitas 3 monedas para vestir a ${capyName}`;return;}
+    coins-=3;item.owned=true;item.worn=true;
+    document.getElementById('msg').textContent=`🎉 ¡Le compraste ${item.name} a ${capyName}!`;
+  }else{
+    item.worn=!item.worn;
+    document.getElementById('msg').textContent=item.worn?`✨ ${capyName} lleva puesto ${item.name}`:`👕 Guardaste ${item.name} de ${capyName}`;
+  }
+  document.getElementById(item.el).classList.toggle('hidden',!item.worn);
+  document.getElementById(item.btn).classList.toggle('active',item.worn);
+  document.getElementById(item.txt).textContent=item.worn?'Quitar':'Poner';
+  updateUI();
+}
+function setBathTool(t){bathTool=t;document.getElementById('bSoap').classList.toggle('active',t==='soap');document.getElementById('bShower').classList.toggle('active',t==='shower');cursor.textContent=t==='soap'?'🧼':'🚿';}
+function setFood(icon,val,cost,poopMs,btn){food={icon,val,cost,poopMs};cursor.textContent=icon;document.querySelectorAll('#kitchenBar .btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
+function setPotion(type,icon,cost,btn){potion={type,icon,cost};cursor.textContent=icon;document.querySelectorAll('#labBar .btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
+function scheduleNextSleep(delayMs){
+  if(sleepCycleTimer)clearTimeout(sleepCycleTimer);
+  sleepCycleTimer=setTimeout(()=>{if(!lightsOff)energy=25;updateUI();document.getElementById('msg').textContent=`😴 ¡${capyName} tiene sueño! Ve al Dormitorio`;scheduleNextSleep(900000);},delayMs);
+}
+function toggleLight(){
+  lightsOff=!lightsOff;document.body.classList.toggle('dark',lightsOff);
+  document.getElementById('lampTxt').textContent=lightsOff?'Encender':'Apagar';
+  document.getElementById('bLamp').classList.toggle('active',!lightsOff);
+  if(lightsOff){
+    document.getElementById('msg').textContent=`💤 ${capyName} está durmiendo... (10 seg)`;
+    const step=(100-energy)/100;
+    sleepTimer=setInterval(()=>{energy=Math.min(100,energy+Math.max(step,0.7));updateUI();if(energy>=100){clearInterval(sleepTimer);sleepTimer=null;document.getElementById('msg').textContent=`✨ ¡${capyName} descansó al 100%! Enciende la luz`;}},100);
+  }else{if(sleepTimer){clearInterval(sleepTimer);sleepTimer=null;}document.getElementById('msg').textContent=energy>=100?`⚡ ¡${capyName} está lleno de energía!`:'💡 Luz encendida';}
+  updateUI();
+}
+function updateUI(){
+  const val=room==='bath'?clean:room==='kitchen'?hunger:(room==='bedroom'||room==='arcade')?energy:room==='lab'?health:100;
+  document.getElementById('bar').style.width=val+'%';
+  document.getElementById('statTxt').textContent=room==='closet'?'3 🪙 c/u':Math.round(val)+'%';
+  dirt.style.opacity=(100-clean)/100;document.getElementById('coinTxt').textContent=coins;
+  sleepIcon.style.display=(lightsOff||energy<=40)?'block':'none';sleepIcon.textContent=lightsOff?'💤':'😴';
+  sickIcon.style.display=health<100?'block':'none';capy.classList.toggle('sick',health<100);capy.classList.toggle('gold',goldBoost);
+}
+function popText(txt,x,y){const p=document.createElement('div');p.className='coin-pop';p.textContent=txt;p.style.left=x+'px';p.style.top=y+'px';stage.appendChild(p);setTimeout(()=>p.remove(),800);}
+function closeGame(){if(gameLoop){cancelAnimationFrame(gameLoop);clearInterval(gameLoop);gameLoop=null;}document.getElementById('gameModal').classList.add('hidden');}
+function winMinigame(title){
+  if(gameLoop){cancelAnimationFrame(gameLoop);clearInterval(gameLoop);gameLoop=null;}
+  coins+=5;updateUI();
+  document.getElementById('gameCard').innerHTML=`<h3>🎉 ¡${capyName} ganó en ${title}!</h3><p>Recibiste <b>+5 🪙</b></p><button class="g-btn" onclick="openGameMenu()">Volver al menú</button>`;
+}
+function openGameMenu(){
+  if(energy<100){document.getElementById('msg').textContent=`😴 ¡${capyName} necesita 100% de energía para jugar!`;return;}
+  closeGame();
+  document.getElementById('gameModal').classList.remove('hidden');
+  document.getElementById('gameCard').innerHTML=`<h3>🎮 Juegos con ${capyName} (+5 🪙)</h3>
+    <button class="g-btn" onclick="startFlappy()">🐦 Flappy ${capyName} (5 tubos)</button>
+    <button class="g-btn" onclick="startTTT()">🔵🔴 3 en ${capyName}</button>
+    <button class="g-btn" onclick="startCatch()">🍊 Atrapa Mandarinas (10)</button>
+    <button class="nav-btn" style="margin-top:8px;padding:8px 16px" onclick="closeGame()">Cerrar</button>`;
+}
+function startFlappy(){
+  document.getElementById('gameCard').innerHTML=`<b>🐦 Flappy ${capyName}: <span id="fScore">0</span>/5</b><canvas id="cv" width="280" height="300"></canvas><small>Toca el cuadro para saltar</small><br><button class="nav-btn" style="margin-top:6px" onclick="openGameMenu()">Salir</button>`;
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  let y=140,vy=0,pipes=[],frame=0,score=0,over=false;
+  cv.onpointerdown=()=>{if(!over)vy=-5.2;};
+  function loop(){
+    if(over)return;
+    frame++;vy+=0.26;y+=vy;
+    if(frame%95===0)pipes.push({x:280,top:40+Math.random()*130,passed:false});
+    ctx.clearRect(0,0,280,300);
+    ctx.fillStyle='#43a047';
+    pipes.forEach(p=>{
+      p.x-=2.4;
+      ctx.fillRect(p.x,0,42,p.top);ctx.fillRect(p.x,p.top+95,42,300);
+      if(!p.passed&&p.x+42<50){p.passed=true;score++;document.getElementById('fScore').textContent=score;if(score>=5){over=true;winMinigame('Flappy '+capyName);return;}}
+      if(68>p.x&&42<p.x+42&&(y-12<p.top||y+12>p.top+95))over=true;
+    });
+    if(y<0||y>290)over=true;
+    ctx.font='26px sans-serif';ctx.fillText('🦫',40,y+10);
+    if(over&&score<5){document.getElementById('gameCard').innerHTML=`<h3>💥 ¡${capyName} chocó!</h3><p>Tubos: ${score}/5</p><button class="g-btn" onclick="startFlappy()">Reintentar</button><button class="nav-btn" onclick="openGameMenu()">Menú</button>`;return;}
+    gameLoop=requestAnimationFrame(loop);
+  }
+  gameLoop=requestAnimationFrame(loop);
+}
+function startTTT(){
+  let board=Array(9).fill(''),done=false;
+  document.getElementById('gameCard').innerHTML=`<b>🔵🔴 3 en ${capyName}</b><div class="ttt-grid" id="ttt"></div><small id="tttMsg">Tu turno: ${capyName} Azul 🔵</small><br><button class="nav-btn" style="margin-top:6px" onclick="openGameMenu()">Salir</button>`;
+  const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const check=p=>wins.some(w=>w.every(i=>board[i]===p));
+  function render(){
+    const g=document.getElementById('ttt');g.innerHTML='';
+    board.forEach((v,i)=>{
+      const c=document.createElement('div');
+      c.className='ttt-cell'+(v==='B'?' c-blue':v==='R'?' c-red':'');
+      c.textContent=v?'🦫':'';
+      c.onclick=()=>{
+        if(done||board[i])return;
+        board[i]='B';render();
+        if(check('B')){done=true;setTimeout(()=>winMinigame('3 en '+capyName),300);return;}
+        if(!board.includes('')){done=true;document.getElementById('tttMsg').innerHTML='🤝 Empate <button class="nav-btn" onclick="startTTT()">Otra</button>';return;}
+        const empty=board.map((x,idx)=>x===''?idx:-1).filter(x=>x>=0);
+        const cpu=empty[Math.floor(Math.random()*empty.length)];
+        board[cpu]='R';render();
+        if(check('R')){done=true;document.getElementById('tttMsg').innerHTML=`🔴 Ganó ${capyName} Rojo <button class="nav-btn" onclick="startTTT()">Reintentar</button>`;}
+      };
+      g.appendChild(c);
+    });
+  }
+  render();
+}
+function startCatch(){
+  document.getElementById('gameCard').innerHTML=`<b>🍊 Mandarinas: <span id="cScore">0</span>/10</b><canvas id="cv" width="280" height="300"></canvas><small>Mueve a ${capyName} y esquiva 💩</small><br><button class="nav-btn" style="margin-top:6px" onclick="openGameMenu()">Salir</button>`;
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  let px=125,items=[],frame=0,score=0,over=false;
+  cv.onpointermove=e=>{const r=cv.getBoundingClientRect();px=Math.max(10,Math.min(240,e.clientX-r.left-15));};
+  function loop(){
+    if(over)return;
+    frame++;
+    if(frame%35===0)items.push({x:15+Math.random()*240,y:0,bad:Math.random()<0.3});
+    ctx.clearRect(0,0,280,300);ctx.font='26px sans-serif';
+    items.forEach(it=>{
+      it.y+=3.2;ctx.fillText(it.bad?'💩':'🍊',it.x,it.y);
+      if(it.y>245&&it.y<285&&Math.abs(it.x-px)<28){
+        it.y=400;
+        if(it.bad){over=true;document.getElementById('gameCard').innerHTML=`<h3>💩 ¡${capyName} atrapó kk!</h3><p>Mandarinas: ${score}/10</p><button class="g-btn" onclick="startCatch()">Reintentar</button><button class="nav-btn" onclick="openGameMenu()">Menú</button>`;}
+        else{score++;document.getElementById('cScore').textContent=score;if(score>=10){over=true;winMinigame('Atrapa Mandarinas');}}
+      }
+    });
+    if(!over){ctx.fillText('🦫',px,275);gameLoop=requestAnimationFrame(loop);}
+  }
+  gameLoop=requestAnimationFrame(loop);
+}
+function startNormalPoop(){if(normalPoopInterval)clearInterval(normalPoopInterval);normalPoopInterval=setInterval(()=>spawnPoop(false),300000);}
+function scheduleFoodPoop(ms){if(foodPoopTimer)clearTimeout(foodPoopTimer);if(normalPoopInterval){clearInterval(normalPoopInterval);normalPoopInterval=null;}foodPoopTimer=setTimeout(()=>{foodPoopTimer=null;spawnPoop(true);},ms);}
+function resetToNormal(){if(foodPoopTimer){clearTimeout(foodPoopTimer);foodPoopTimer=null;}startNormalPoop();}
+function spawnPoop(fromFood=false){
+  if(poops>=5)return;poops++;
+  const p=document.createElement('div');p.className='poop';p.textContent='💩';p.dataset.fromFood=fromFood?'1':'0';
+  if(room!=='bath')p.style.display='none';
+  const side=Math.random()>.5?1:-1;p.style.left=`calc(50% + ${side*(95+Math.random()*40)}px)`;p.style.top=`calc(50% + ${65+Math.random()*40}px)`;
+  p.addEventListener('pointerdown',e=>{e.stopPropagation();const wasFood=p.dataset.fromFood==='1';coins++;poops--;if(wasFood){resetToNormal();document.getElementById('msg').textContent='🪙 ¡Moneda recogida! Ritmo normal de 5 min';}popText('+1 🪙',p.offsetLeft,p.offsetTop);updateUI();p.remove();});
+  stage.appendChild(p);
+}
+function handleMove(cx,cy){
+  if(!dragging)return;
+  const r=stage.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;
+  if(room!=='arcade'&&room!=='bedroom'&&room!=='closet'){cursor.style.display='block';cursor.style.left=x+'px';cursor.style.top=y+'px';}
+  const cr=capy.getBoundingClientRect(),over=cx>cr.left&&cx<cr.right&&cy>cr.top&&cy<cr.bottom;
+  if(room==='bath'){
+    if(bathTool==='soap'&&over){if(foams.length<45&&Math.random()>.3){const f=document.createElement('div');f.className='foam';f.style.left=(x-14)+'px';f.style.top=(y-14)+'px';stage.appendChild(f);foams.push({el:f,x,y});}clean=Math.min(100,clean+.35);updateUI();}
+    else if(bathTool==='shower'){const d=document.createElement('div');d.className='drop';d.style.left=(x+(Math.random()*24-12))+'px';d.style.top=(y+15)+'px';stage.appendChild(d);setTimeout(()=>d.remove(),400);foams=foams.filter(f=>{if(Math.hypot(f.x-x,f.y-(y+35))<55){f.el.remove();clean=Math.min(100,clean+1.5);return false;}return true;});if(over)clean=Math.min(100,clean+.5);updateUI();}
+  }else if(room==='kitchen'&&over&&!usedThisDrag){
+    if(hunger>=100){document.getElementById('msg').textContent=`😋 ¡${capyName} ya está lleno!`;return;}
+    if(coins<food.cost){document.getElementById('msg').textContent='🪙 ¡No tienes suficientes monedas!';return;}
+    usedThisDrag=true;coins-=food.cost;hunger=Math.min(100,hunger+food.val);scheduleFoodPoop(food.poopMs);capy.classList.add('eat');setTimeout(()=>capy.classList.remove('eat'),250);popText(`+${food.val}% 😋`,x,y-20);document.getElementById('msg').textContent=`${food.icon} ¡${capyName} comió! Kk en ${food.poopMs/60000} min`;updateUI();
+  }else if(room==='lab'&&over&&!usedThisDrag){
+    if(coins<potion.cost){document.getElementById('msg').textContent='🪙 ¡No tienes suficientes monedas!';return;}
+    usedThisDrag=true;coins-=potion.cost;capy.classList.add('eat');setTimeout(()=>capy.classList.remove('eat'),250);
+    if(potion.type==='health'){health=100;popText('❤️ ¡Curado!',x,y-20);document.getElementById('msg').textContent=`❤️ ¡${capyName} sanó! Volverá a enfermar en 1 hora`;}
+    else if(potion.type==='energy'){energy=100;scheduleNextSleep(1800000);popText('⚡ +30 min',x,y-20);document.getElementById('msg').textContent=`⚡ ¡${capyName} está súper activo! Tendrá sueño en 30 min`;}
+    else if(potion.type==='dollar'){goldBoost=true;if(goldTimer)clearTimeout(goldTimer);popText('💵 x3 (1 min)',x,y-20);document.getElementById('msg').textContent=`💵 ¡Acaricia a ${capyName}! +3 monedas por 1 minuto`;goldTimer=setTimeout(()=>{goldBoost=false;updateUI();document.getElementById('msg').textContent='⏱️ Se acabó el minuto de dólar';},60000);}
+    updateUI();
+  }else if(over&&!lightsOff&&!(room==='bath'&&bathTool==='shower')){
+    petProgress++;
+    if(petProgress>=12&&Date.now()-lastPetTime>2000){petProgress=0;lastPetTime=Date.now();const reward=goldBoost?3:1;coins+=reward;capy.classList.add('pet');setTimeout(()=>capy.classList.remove('pet'),250);popText(`❤️ +${reward} 🪙`,x,y-25);document.getElementById('msg').textContent=`🥰 ¡A ${capyName} le encantan tus caricias!`;updateUI();}
+  }
+}
+document.body.addEventListener('pointerdown',e=>{if(document.getElementById('gameModal').classList.contains('hidden')&&document.getElementById('nameModal').classList.contains('hidden')){startX=e.clientX;startY=e.clientY;}});
+document.body.addEventListener('pointerup',e=>{if(!document.getElementById('gameModal').classList.contains('hidden')||!document.getElementById('nameModal').classList.contains('hidden'))return;const dx=e.clientX-startX,dy=e.clientY-startY;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0)stepRoom(1);if(dx>0)stepRoom(-1);}});
+stage.addEventListener('pointerdown',e=>{dragging=true;usedThisDrag=false;petProgress=0;stage.setPointerCapture(e.pointerId);handleMove(e.clientX,e.clientY);});
+stage.addEventListener('pointermove',e=>handleMove(e.clientX,e.clientY));
+stage.addEventListener('pointerup',()=>{dragging=false;cursor.style.display='none';});
+stage.addEventListener('pointercancel',()=>{dragging=false;cursor.style.display='none';});
+</script>
+</body>
+</html>
